@@ -53,10 +53,10 @@ const MovieRow = ({ title, endpoint, mediaType, items, query }) => {
               <img
                 src={IMG_URL + movie.poster_path}
                 alt={movie.title || movie.name}
-                className="rounded-lg w-full"
+                className="rounded-2xl w-full h-[400px] sm:h-[270px] md:h-[400px] lg:h-[430px] xl:h-[430px] object-cover"
               />
 
-              <p className="text-center text-white text-xl mt-2">
+              <p className="text-center text-white text-xl mt-2 h-[60px] flex items-center justify-center">
                 {movie.title || movie.name}
               </p>
 
