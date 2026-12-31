@@ -1,7 +1,7 @@
 import MediaList from "./MediaList";
 
-const TvShows = ({ query }) => {
-  return <MediaList mediaType="tv" query={query} />;
+const TvShows = (props) => {
+  return <MediaList mediaType="tv" {...props} />;
 };
 
 export default TvShows;

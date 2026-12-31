@@ -1,167 +1,158 @@
-import { useState,useReducer } from "react";
-import { API_KEY, BASE_URL, IMG_URL } from "../api/Tmdb";
+import { useState } from "react";
+import { buildTmdbUrl } from "../api/Tmdb";
 import useFetch from "../Hooks/useFetch";
+import MediaCard from "./MediaCard";
 
-const MediaList = ({ mediaType, query }) => {
+const MOVIE_FILTERS = [
+  { id: "popular", label: "Popular" },
+  { id: "top_rated", label: "Top Rated" },
+  { id: "now_playing", label: "Now Playing" },
+  { id: "upcoming", label: "Upcoming" },
+];
+
+const TV_FILTERS = [
+  { id: "popular", label: "Popular" },
+  { id: "airing_today", label: "Airing Today" },
+  { id: "on_the_air", label: "On the Air" },
+  { id: "top_rated", label: "Top Rated" },
+];
+
+const MediaList = ({ mediaType, query, onSelectItem, isSaved, onToggleSave }) => {
   const [type, setType] = useState("popular");
-  
-
-
-    const [state,dispatch]=useReducer(reducer,{page:1})
-
-    function reducer(state,action){
-      if (action.type==="next") {
-      return{page:state.page+1}
-      }
-       if (action.type==="previous") {
-      return{page:state.page-1}
-      }
-      if (action.type==="reset") {
-        return {page:1}
-      }
-
-      return state;
-    }
-
   const safeQuery = (query || "").trim();
+  const paginationKey = `${mediaType}|${type}|${safeQuery}`;
+  const [pagination, setPagination] = useState({ key: paginationKey, page: 1 });
+  const page = pagination.key === paginationKey ? pagination.page : 1;
 
-  const url=
-   safeQuery===""
-   ?`${BASE_URL}/${mediaType}/${type}?api_key=${API_KEY}&page=${state.page}`
-   : `${BASE_URL}/search/${mediaType}?api_key=${API_KEY}&query=${safeQuery}&page=1`;
+  const url = safeQuery
+    ? buildTmdbUrl(`search/${mediaType}`, { query: safeQuery, page })
+    : buildTmdbUrl(`${mediaType}/${type}`, { page });
 
-
-   const {data:displayItems,loading,error}=
-   useFetch(
+  const { data: items, totalPages, loading, error } = useFetch(
     url,
-    safeQuery?500:0
-   );
-  const handleTypeChange = (newType) => {
-    setType(newType);
-    dispatch({type:"reset"});
+    safeQuery ? 400 : 0
+  );
+
+  const filters = mediaType === "movie" ? MOVIE_FILTERS : TV_FILTERS;
+  const heading = mediaType === "movie" ? "Movies" : "TV Shows";
+
+  const handleFilterChange = (nextType) => {
+    setType(nextType);
+    setPagination({ key: `${mediaType}|${nextType}|${safeQuery}`, page: 1 });
   };
 
-
-
-  const buttons =
-    mediaType === "movie"
-      ? ["popular", "top_rated", "now_playing", "upcoming"]
-      : ["popular", "airing_today", "on_the_air", "top_rated"];
-
-  const title = mediaType === "movie" ? "Movies" : "TV Series";
+  const changePage = (nextPage) => {
+    setPagination({ key: paginationKey, page: nextPage });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
-    <div className="p-3 mt-8 bg-[#0f0f0f] text-[#d3d3d3]">
-      <h1 className="text-center text-5xl font-bold mb-3 text-white">
-        {title}
-      </h1>
+    <main className="mx-auto min-h-screen max-w-[1600px] px-4 pt-24 pb-16 sm:px-8 lg:px-12">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            {safeQuery ? `Search: ${safeQuery}` : heading}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-400">
+            {safeQuery
+              ? `Showing matching ${heading.toLowerCase()}`
+              : `Browse ${heading.toLowerCase()} by category`}
+          </p>
+        </div>
 
-      {/* Buttons */}
-      <div className="flex flex-wrap justify-center gap-3 mb-5">
-        {buttons.map((btn) => (
-          <button
-            key={btn}
-            className={`px-4 py-2 rounded ${
-              type === btn ? "bg-gray-900 text-white" : "bg-gray-700 text-white"
-            }`}
-            onClick={() => handleTypeChange(btn)}
-            disabled={safeQuery.length > 0}
-          >
-            {btn.replace("_", " ").toUpperCase()}
-          </button>
-        ))}
-      </div>
-
-    {loading&&(
-      <p className="text-center text-white text-3xl mt-10">Loading...</p>
-    )}
-
-    {error&&(
-      <p className="text-center text-red-500 text-3xl mt-10">{error}</p>
-    )}
-
-      {/* Grid */}
-      {!loading&&!error&&(
-       <div className="flex flex-wrap justify-center gap-6">
-        {displayItems.map((item) => {
-          const itemTitle = item.title || item.name;
-          const releaseDate = item.release_date || item.first_air_date;
-
-          return (
-            <div
-              key={item.id}
-              className="w-[85%] sm:w-[40%] md:w-[30%] lg:w-[22%] xl:w-[18%] relative group transition-transform duration-300 hover:scale-105"
-            >
-              <img
-                src={IMG_URL + item.poster_path}
-                alt={itemTitle}
-                className="rounded-2xl w-full h-[400px] sm:h-[270px] md:h-[400px] lg:h-[430px] xl:h-[430px] object-cover"
-              />
-
-              <div className="absolute inset-0 pointer-events-none bg-black/80 text-white flex flex-col justify-center items-center p-3 opacity-0 group-hover:opacity-100 transition duration-300 rounded-1xl">
-                <p className="font-bold text-lg text-center">
-                  Title: {itemTitle}
-                </p>
-
-                <p className="text-sm mt-1">
-                  Rating: {item.vote_average?.toFixed(1)}
-                </p>
-
-                <p className="text-sm">
-                  Release: {releaseDate?.slice(0, 4)}
-                </p>
-
-                <p className="text-sm mt-0.5">
-                  Overview: {item.overview?.slice(0, 100)}...
-                </p>
-              </div>
-
-              <p className="text-center text-2xl mt-2 h-[60px] flex items-center justify-center">
-                {itemTitle}
-              </p>
-
+        {!safeQuery && (
+          <div className="flex flex-wrap items-center gap-2">
+            {filters.map((filter) => (
               <button
-                onClick={() =>
-                  window.open(
-                    mediaType === "movie"
-                      ? `https://vsembed.ru/embed/movie/${item.id}`
-                      : `https://vsembed.ru/embed/tv/${item.id}`,
-                    "_blank"
-                  )
-                }
-                className="w-full bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-800 transition"
+                key={filter.id}
+                type="button"
+                onClick={() => handleFilterChange(filter.id)}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                  type === filter.id
+                    ? "bg-white text-black"
+                    : "bg-white/10 text-neutral-200 hover:bg-white/20"
+                }`}
               >
-                Watch Now
+                {filter.label}
               </button>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        )}
       </div>
-      )}
-      
 
-      {/* Pagination */}
-      {safeQuery.length === 0 && (
-        <div className="flex justify-center gap-4 mt-6">
-          <button
-            onClick={() => dispatch({type:"previous"})}
-             disabled={state.page === 1}
-            className="px-4 py-2 bg-gray-700 text-white rounded"
-          >
-            Previous
-          </button>
-
-          <p className="px-4 py-2 text-white font-bold">Page {state.page}</p>
-
-          <button
-            onClick={() => dispatch({type:"next"})}
-            className="px-4 py-2 bg-gray-700 text-white rounded"
-          >
-            Next
-          </button>
+      {loading && (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {Array.from({ length: 12 }).map((_, idx) => (
+            <div key={idx}>
+              <div className="skeleton aspect-[2/3] w-full rounded-md" />
+              <div className="skeleton mt-2 h-3.5 w-3/4 rounded" />
+              <div className="skeleton mt-1.5 h-3 w-1/3 rounded" />
+            </div>
+          ))}
         </div>
       )}
-    </div>
+
+      {!loading && error && (
+        <div className="rounded-md border border-red-500/30 bg-red-500/10 p-6 text-center text-sm text-red-300">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && items.length === 0 && (
+        <div className="py-20 text-center">
+          <p className="text-lg font-medium text-neutral-200">No titles found</p>
+          <p className="mt-1 text-sm text-neutral-400">
+            {safeQuery
+              ? `Try a different search term than "${safeQuery}".`
+              : "Please check back shortly."}
+          </p>
+        </div>
+      )}
+
+      {!loading && !error && items.length > 0 && (
+        <>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {items.map((item) => (
+              <MediaCard
+                key={item.id}
+                item={item}
+                mediaType={mediaType}
+                onSelect={onSelectItem}
+                isSaved={isSaved?.(item.id, mediaType)}
+                onToggleSave={onToggleSave}
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="mt-12 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => changePage(page - 1)}
+                disabled={page <= 1}
+                className="rounded border border-white/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                Previous
+              </button>
+
+              <span className="text-sm text-neutral-400">
+                Page <span className="font-semibold text-white">{page}</span> of{" "}
+                {totalPages}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => changePage(page + 1)}
+                disabled={page >= totalPages}
+                className="rounded border border-white/20 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </main>
   );
 };
 

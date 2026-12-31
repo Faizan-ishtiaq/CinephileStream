@@ -1,4 +1,132 @@
 @import "tailwindcss";
-body{
-    background-color: #0f0f0f;
+
+@layer base {
+  html {
+    background-color: #141414;
+    color: #e5e5e5;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #141414;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #e50914;
+    color: #fff;
+  }
+}
+
+/* Netflix-style subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141414;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Shimmer skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #1f1f1f 25%, #2a2a2a 50%, #1f1f1f 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Swiper carousel navigation styled like Netflix edge chevrons */
+.row-swiper {
+  overflow: visible !important;
+}
+
+.row-swiper-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.row-swiper .swiper-button-prev,
+.row-swiper .swiper-button-next {
+  color: #fff !important;
+  background: rgba(20, 20, 20, 0.72);
+  width: 44px !important;
+  height: 100% !important;
+  top: 0 !important;
+  margin-top: 0 !important;
+  opacity: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+  z-index: 20;
+}
+
+.row-swiper .swiper-button-prev {
+  left: 0 !important;
+}
+
+.row-swiper .swiper-button-next {
+  right: 0 !important;
+}
+
+.row-swiper .swiper-button-prev::after,
+.row-swiper .swiper-button-next::after {
+  font-size: 22px !important;
+  font-weight: 700;
+}
+
+.row-swiper:hover .swiper-button-prev:not(.swiper-button-disabled),
+.row-swiper:hover .swiper-button-next:not(.swiper-button-disabled) {
+  opacity: 1;
+}
+
+.row-swiper .swiper-button-prev:hover,
+.row-swiper .swiper-button-next:hover {
+  background: rgba(20, 20, 20, 0.9);
+}
+
+.row-swiper .swiper-button-disabled {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+@media (hover: none) {
+  .row-swiper .swiper-button-prev:not(.swiper-button-disabled),
+  .row-swiper .swiper-button-next:not(.swiper-button-disabled) {
+    opacity: 0.75;
+    width: 34px !important;
+  }
+}
+
+/* Subtle modal entrance */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-panel {
+  animation: modalFadeIn 0.2s ease-out;
 }

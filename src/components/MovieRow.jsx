@@ -1,85 +1,104 @@
-import { API_KEY, BASE_URL, IMG_URL } from "../api/Tmdb";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
+import { buildTmdbUrl } from "../api/Tmdb";
 import useFetch from "../Hooks/useFetch";
+import MediaCard from "./MediaCard";
 
 import "swiper/css";
 import "swiper/css/navigation";
 
-const MovieRow = ({ title, endpoint, mediaType, items, query }) => {
+const SKELETON_COUNT = 7;
 
-  const safeQuery= (query || "").trim();
+const MovieRow = ({
+  title,
+  endpoint,
+  mediaType = "movie",
+  query = "",
+  onSelectItem,
+  isSaved,
+  onToggleSave,
+}) => {
+  const safeQuery = (query || "").trim();
 
-  const url=
-    safeQuery
-    ?`${BASE_URL}/search/${mediaType}?api_key=${API_KEY}&query=${safeQuery}`
-    :`${BASE_URL}/${endpoint}?api_key=${API_KEY}`
+  const url = safeQuery
+    ? buildTmdbUrl(`search/${mediaType}`, { query: safeQuery })
+    : buildTmdbUrl(endpoint);
 
-    const {data:movies,loading,error}=useFetch(
-      url,
-      safeQuery ?500:0
+  const { data: movies, loading, error } = useFetch(url, safeQuery ? 400 : 0);
+
+  if (!loading && !error && movies.length === 0) {
+    if (!safeQuery) return null;
+    return (
+      <section className="mb-10 px-4 sm:px-8 lg:px-12">
+        <h2 className="mb-3 text-lg font-semibold text-white sm:text-xl">
+          {title}
+        </h2>
+        <p className="text-sm text-neutral-400">
+          No matches found for &ldquo;{safeQuery}&rdquo;.
+        </p>
+      </section>
     );
-
-
-
- 
-
-  
-  const displayItems = items && items.length > 0 ? items : movies;
+  }
 
   return (
-    <div className="mb-5">
-      <h2 className="text-3xl text-white mb-4">{title}</h2>
+    <section className="mb-10">
+      <h2 className="mb-3 px-4 text-lg font-semibold tracking-tight text-white sm:px-8 sm:text-xl lg:px-12">
+        {title}
+      </h2>
 
-      {loading && <p className="text-white text-3xl text-center">Loading...</p>}
-      {error && <p className="text-red-500 text-3xl "> {error}</p>}
-
-   {!loading&&!error&&(
- <Swiper
-        modules={[Navigation]}
-        navigation
-        spaceBetween={15}
-        breakpoints={{
-          320: { slidesPerView: 1 }, // ✅ better mobile
-          480: { slidesPerView: 2 },
-          640: { slidesPerView: 3 },
-          768: { slidesPerView: 4 },
-          1024: { slidesPerView: 6 },
-        }}
-      >
-        {displayItems.map((movie) => (
-          <SwiperSlide key={movie.id}>
-            <div className="hover:scale-105 transition">
-              <img
-                src={IMG_URL + movie.poster_path}
-                alt={movie.title || movie.name}
-                className="rounded-2xl w-full h-[400px] sm:h-[270px] md:h-[400px] lg:h-[430px] xl:h-[430px] object-cover"
-              />
-
-              <p className="text-center text-white text-xl mt-2 h-[60px] flex items-center justify-center">
-                {movie.title || movie.name}
-              </p>
-
-              <button
-                onClick={() =>
-                  window.open(
-                    mediaType === "movie"
-                      ? `https://vsembed.ru/embed/movie/${movie.id}`
-                      : `https://vsembed.ru/embed/tv/${movie.id}`,
-                    "_blank"
-                  )
-                }
-                className="w-full bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-800 transition"
-              >
-                Watch Now
-              </button>
+      {loading && (
+        <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-4 sm:px-8 md:grid-cols-5 lg:grid-cols-6 lg:px-12 xl:grid-cols-7">
+          {Array.from({ length: SKELETON_COUNT }).map((_, idx) => (
+            <div key={idx} className={idx >= 2 ? "hidden sm:block" : ""}>
+              <div className="skeleton aspect-[2/3] w-full rounded-md" />
+              <div className="skeleton mt-2 h-3.5 w-3/4 rounded" />
             </div>
-          </SwiperSlide>
-        ))}
-      </Swiper>
-   )}
-     
-    </div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p className="px-4 text-sm text-red-400 sm:px-8 lg:px-12">{error}</p>
+      )}
+
+      {!loading && !error && (
+        <div className="row-swiper-wrap px-4 sm:px-8 lg:px-12">
+          <Swiper
+            className="row-swiper"
+            modules={[Navigation]}
+            navigation
+            spaceBetween={12}
+            breakpoints={{
+              320: { slidesPerView: 2.15, slidesPerGroup: 2 },
+              480: { slidesPerView: 3.1, slidesPerGroup: 3 },
+              768: { slidesPerView: 4.15, slidesPerGroup: 4 },
+              1024: { slidesPerView: 5.2, slidesPerGroup: 5 },
+              1280: { slidesPerView: 6.2, slidesPerGroup: 6 },
+              1536: { slidesPerView: 7.2, slidesPerGroup: 7 },
+            }}
+          >
+            {movies.map((movie) => {
+              const type =
+                movie.media_type === "tv" || movie.media_type === "movie"
+                  ? movie.media_type
+                  : mediaType;
+
+              return (
+                <SwiperSlide key={`${type}-${movie.id}`}>
+                  <MediaCard
+                    item={movie}
+                    mediaType={type}
+                    onSelect={onSelectItem}
+                    isSaved={isSaved?.(movie.id, type)}
+                    onToggleSave={onToggleSave}
+                  />
+                </SwiperSlide>
+              );
+            })}
+          </Swiper>
+        </div>
+      )}
+    </section>
   );
 };
 
